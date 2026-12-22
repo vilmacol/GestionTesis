@@ -14,8 +14,9 @@
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input type="hidden" asp-for="IdModulo" />
         <div class="mb-3">
-            <label asp-for="IdModulo" class="form-label fw-semibold">Codigo</label>
-            <input asp-for="IdModulo" class="form-control" disabled />
+            <label asp-for="CodigoModulo" class="form-label fw-semibold">Codigo</label>
+            <input asp-for="CodigoModulo" class="form-control" maxlength="2" required />
+            <span asp-validation-for="CodigoModulo" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Descripcion" class="form-label fw-semibold">Descripcion</label>

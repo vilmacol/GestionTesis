@@ -30,7 +30,8 @@ builder.Services.AddScoped<IPdfService, HtmlToPdfService>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.IdleTimeout = TimeSpan.FromSeconds(10);
+    // Igual a la duración de la cookie de autenticación (45 minutos). Los mensajes TempData se guardan en sesión.
+    options.IdleTimeout = TimeSpan.FromMinutes(45);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
@@ -52,9 +53,34 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddControllers();
 //var connectionString = builder.Configuration.GetConnectionString("AppDb");
 builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
-builder.Services.AddSingleton<ITempDataProvider, CookieTempDataProvider>();
-builder.Services.AddDbContext<UAADbContext>(options => options.UseSqlServer("Data Source=DESKTOP-KP48E0B\\SQLEXPRESS; Integrated Security=SSPI; Initial Catalog=GestionTesis;"));
-builder.Services.AddControllersWithViews(options => options.EnableEndpointRouting = false).AddSessionStateTempDataProvider();
+var databaseProvider = builder.Configuration.GetValue<string>("DatabaseProvider") ?? "SqlServer";
+var connectionStringName = databaseProvider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase)
+    || databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase)
+    || databaseProvider.Equals("Npgsql", StringComparison.OrdinalIgnoreCase)
+        ? "GestionTesisPostgreSql"
+        : "GestionTesis";
+var gestionTesisConnectionString = builder.Configuration.GetConnectionString(connectionStringName)
+    ?? throw new InvalidOperationException($"No se encontro la cadena de conexion '{connectionStringName}'.");
+
+builder.Services.AddDbContext<UAADbContext>(options =>
+{
+    if (databaseProvider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase)
+        || databaseProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase)
+        || databaseProvider.Equals("Npgsql", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseNpgsql(gestionTesisConnectionString);
+    }
+    else
+    {
+        options.UseSqlServer(gestionTesisConnectionString);
+    }
+});
+builder.Services.AddControllersWithViews(options =>
+{
+    options.EnableEndpointRouting = false;
+    // Muestra un mensaje claro (dato duplicado, demasiado largo, etc.) en lugar de un error 500.
+    options.Filters.Add<SistemaBase.Filters.DbUpdateExceptionFilter>();
+}).AddSessionStateTempDataProvider();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("ADMINISTRADORES", policy => policy.RequireRole("ADMIN"));
@@ -68,13 +94,15 @@ builder.Services.AddHttpClient("cbrpyClient", client =>
 
 var app = builder.Build();
 // Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
 {
+    // En desarrollo se muestra el detalle técnico del error para depurar.
     app.UseDeveloperExceptionPage();
 }
 else
 {
-    app.UseExceptionHandler("/Home/Error");
+    // Publicado, el usuario ve la página de error del sistema sin detalles internos.
+    app.UseExceptionHandler("/Error500");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }

@@ -15,6 +15,7 @@ namespace SistemaBase.ModelsCustom
         public string? Tutor { get; set; }
         public string Estado { get; set; } = string.Empty;
         public int IdEstadoSolicitud { get; set; }
+        public bool PuedeEditarSolicitud { get; set; }
         public List<SolicitudRevisionTransicion> Transiciones { get; set; } = new();
         public string? Tema { get; set; }
         public string? ObservacionRecepcion { get; set; }
@@ -46,7 +47,7 @@ namespace SistemaBase.ModelsCustom
         public string? Observacion { get; set; }
         public string? EstadoAnterior { get; set; }
         public string? EstadoNuevo { get; set; }
-        public string IdUsuario { get; set; } = string.Empty;
+        public int IdUsuario { get; set; }
     }
 
     public class CambiarEstadoSolicitud

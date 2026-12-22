@@ -5,6 +5,11 @@ namespace SistemaBase.Models
 {
     public partial class CarreraFlujoTransicion
     {
+        public CarreraFlujoTransicion()
+        {
+            GruposUsuarios = new HashSet<GruposUsuario>();
+        }
+
         public int IdCarreraFlujoTransicion { get; set; }
         public int IdCarrera { get; set; }
         public int IdEstadoOrigen { get; set; }
@@ -17,5 +22,6 @@ namespace SistemaBase.Models
         public virtual Carrera IdCarreraNavigation { get; set; } = null!;
         public virtual EstadoSolicitud IdEstadoDestinoNavigation { get; set; } = null!;
         public virtual EstadoSolicitud IdEstadoOrigenNavigation { get; set; } = null!;
+        public virtual ICollection<GruposUsuario> GruposUsuarios { get; set; }
     }
 }

@@ -7,7 +7,7 @@ namespace SistemaBase.Models
     {
         public int IdHistorialSolicitud { get; set; }
         public int IdSolicitudTesis { get; set; }
-        public string IdUsuario { get; set; } = null!;
+        public int IdUsuario { get; set; }
         public DateTime FechaMovimiento { get; set; }
         public string Accion { get; set; } = null!;
         public string? Observacion { get; set; }

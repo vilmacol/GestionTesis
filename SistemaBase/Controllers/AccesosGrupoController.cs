@@ -22,7 +22,7 @@ namespace SistemaBase.Controllers
         {
             var grupos = await _context.GruposUsuarios
                 .AsNoTracking()
-                .OrderBy(g => g.IdGrupo)
+                .OrderBy(g => g.CodigoGrupo)
                 .ToListAsync();
 
             return View(grupos);
@@ -32,12 +32,12 @@ namespace SistemaBase.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SincronizarPantallas()
         {
-            var modulo = await _context.Modulos.FindAsync("01");
+            var modulo = await _context.Modulos.FirstOrDefaultAsync(m => m.CodigoModulo == "01");
             if (modulo == null)
             {
                 modulo = new Modulo
                 {
-                    IdModulo = "01",
+                    CodigoModulo = "01",
                     Descripcion = "Sistema"
                 };
                 _context.Modulos.Add(modulo);
@@ -46,23 +46,23 @@ namespace SistemaBase.Controllers
 
             var pantallas = new List<Forma>
             {
-                new() { IdModulo = "01", NomForma = "ACCESO", Descripcion = "Accesos por Grupo" },
-                new() { IdModulo = "01", NomForma = "FORMA", Descripcion = "Formularios" },
-                new() { IdModulo = "01", NomForma = "MODULO", Descripcion = "Modulos" },
-                new() { IdModulo = "01", NomForma = "GRUPO", Descripcion = "Grupos de Usuario" },
-                new() { IdModulo = "01", NomForma = "USUARIO", Descripcion = "Usuarios" },
-                new() { IdModulo = "01", NomForma = "PERSONA", Descripcion = "Personas" },
-                new() { IdModulo = "01", NomForma = "ALUMNO", Descripcion = "Alumnos" },
-                new() { IdModulo = "01", NomForma = "FACULTAD", Descripcion = "Facultades" },
-                new() { IdModulo = "01", NomForma = "CARRERA", Descripcion = "Carreras" },
-                new() { IdModulo = "01", NomForma = "TUTOR", Descripcion = "Tutores" },
-                new() { IdModulo = "01", NomForma = "TIPODOC", Descripcion = "Tipos de Documento" },
-                new() { IdModulo = "01", NomForma = "TIPEXT", Descripcion = "Tipos de Extension" },
-                new() { IdModulo = "01", NomForma = "DOCCARR", Descripcion = "Documentos por Carrera" },
-                new() { IdModulo = "01", NomForma = "FLUJOTES", Descripcion = "Flujo de Tesis" },
-                new() { IdModulo = "01", NomForma = "ESTSOL", Descripcion = "Estados de Solicitud" },
-                new() { IdModulo = "01", NomForma = "ENTDOC", Descripcion = "Entrada de Documentos" },
-                new() { IdModulo = "01", NomForma = "REVSOL", Descripcion = "Revision de Solicitudes" }
+                new() { IdModulo = modulo.IdModulo, NomForma = "ACCESO", Descripcion = "Accesos por Grupo" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "FORMA", Descripcion = "Formularios" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "MODULO", Descripcion = "Modulos" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "GRUPO", Descripcion = "Grupos de Usuario" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "USUARIO", Descripcion = "Usuarios" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "PERSONA", Descripcion = "Personas" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "ALUMNO", Descripcion = "Alumnos" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "FACULTAD", Descripcion = "Facultades" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "CARRERA", Descripcion = "Carreras" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "TUTOR", Descripcion = "Tutores" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "TIPODOC", Descripcion = "Tipos de Documento" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "TIPEXT", Descripcion = "Tipos de Extension" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "DOCCARR", Descripcion = "Documentos por Carrera" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "FLUJOTES", Descripcion = "Flujo de Tesis" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "ESTSOL", Descripcion = "Estados de Solicitud" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "ENTDOC", Descripcion = "Entrada de Documentos" },
+                new() { IdModulo = modulo.IdModulo, NomForma = "REVSOL", Descripcion = "Revision de Solicitudes" }
             };
 
             foreach (var pantalla in pantallas)
@@ -79,7 +79,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Asignar(string id)
+        public async Task<IActionResult> Asignar(int id)
         {
             var model = await CrearModelo(id);
             return model == null ? NotFound() : View(model);
@@ -92,6 +92,7 @@ namespace SistemaBase.Controllers
             var grupo = await _context.GruposUsuarios
                 .Include(g => g.Formas)
                 .Include(g => g.EstadoSolicituds)
+                .Include(g => g.CarreraFlujoTransicions)
                 .FirstOrDefaultAsync(g => g.IdGrupo == model.IdGrupo);
 
             if (grupo == null)
@@ -101,18 +102,13 @@ namespace SistemaBase.Controllers
 
             grupo.Formas.Clear();
             grupo.EstadoSolicituds.Clear();
+            grupo.CarreraFlujoTransicions.Clear();
 
             if (model.FormasSeleccionadas.Any())
             {
                 foreach (var key in model.FormasSeleccionadas)
                 {
-                    var partes = key.Split('|');
-                    if (partes.Length != 2)
-                    {
-                        continue;
-                    }
-
-                    var forma = await _context.Formas.FindAsync(partes[0], partes[1]);
+                    var forma = await _context.Formas.FindAsync(key);
                     if (forma != null)
                     {
                         grupo.Formas.Add(forma);
@@ -132,17 +128,30 @@ namespace SistemaBase.Controllers
                 }
             }
 
+            if (model.TransicionesSeleccionadas.Any())
+            {
+                foreach (var idTransicion in model.TransicionesSeleccionadas.Distinct())
+                {
+                    var transicion = await _context.CarreraFlujoTransicions.FindAsync(idTransicion);
+                    if (transicion != null)
+                    {
+                        grupo.CarreraFlujoTransicions.Add(transicion);
+                    }
+                }
+            }
+
             await _context.SaveChangesAsync();
-            TempData["Success"] = $"Permisos actualizados para el grupo {grupo.IdGrupo}.";
+            TempData["Success"] = $"Permisos actualizados para el grupo {grupo.CodigoGrupo}.";
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<AccesoGrupoAsignacion?> CrearModelo(string idGrupo)
+        private async Task<AccesoGrupoAsignacion?> CrearModelo(int idGrupo)
         {
             var grupo = await _context.GruposUsuarios
                 .AsNoTracking()
                 .Include(g => g.Formas)
                 .Include(g => g.EstadoSolicituds)
+                .Include(g => g.CarreraFlujoTransicions)
                 .FirstOrDefaultAsync(g => g.IdGrupo == idGrupo);
 
             if (grupo == null)
@@ -151,21 +160,26 @@ namespace SistemaBase.Controllers
             }
 
             var seleccionadas = grupo.Formas
-                .Select(f => $"{f.IdModulo}|{f.NomForma}")
+                .Select(f => f.IdForma)
                 .ToHashSet();
 
             var estadosSeleccionados = grupo.EstadoSolicituds
                 .Select(e => e.IdEstadoSolicitud)
                 .ToHashSet();
 
+            var transicionesSeleccionadas = grupo.CarreraFlujoTransicions
+                .Select(t => t.IdCarreraFlujoTransicion)
+                .ToHashSet();
+
             var formas = await _context.Formas
                 .AsNoTracking()
                 .Include(f => f.IdModuloNavigation)
-                .OrderBy(f => f.IdModulo)
+                .OrderBy(f => f.IdModuloNavigation.CodigoModulo)
                 .ThenBy(f => f.Descripcion)
                 .Select(f => new AccesoGrupoForma
                 {
-                    IdModulo = f.IdModulo,
+                    IdForma = f.IdForma,
+                    CodigoModulo = f.IdModuloNavigation.CodigoModulo,
                     NomForma = f.NomForma,
                     Modulo = f.IdModuloNavigation.Descripcion,
                     Descripcion = f.Descripcion
@@ -174,7 +188,7 @@ namespace SistemaBase.Controllers
 
             foreach (var forma in formas)
             {
-                forma.Seleccionada = seleccionadas.Contains(forma.Key);
+                forma.Seleccionada = seleccionadas.Contains(forma.IdForma);
             }
 
             var estados = await _context.EstadoSolicituds
@@ -194,14 +208,41 @@ namespace SistemaBase.Controllers
                 estado.Seleccionado = estadosSeleccionados.Contains(estado.IdEstadoSolicitud);
             }
 
+            var transiciones = await _context.CarreraFlujoTransicions
+                .AsNoTracking()
+                .Include(t => t.IdCarreraNavigation)
+                .Include(t => t.IdEstadoOrigenNavigation)
+                .Include(t => t.IdEstadoDestinoNavigation)
+                .Where(t => t.Activo == null || t.Activo == "S")
+                .OrderBy(t => t.IdCarreraNavigation.Descripcion)
+                .ThenBy(t => t.IdEstadoOrigenNavigation.Nombre)
+                .ThenBy(t => t.Accion)
+                .Select(t => new AccesoGrupoTransicion
+                {
+                    IdCarreraFlujoTransicion = t.IdCarreraFlujoTransicion,
+                    Carrera = t.IdCarreraNavigation.Descripcion,
+                    EstadoOrigen = t.IdEstadoOrigenNavigation.Nombre,
+                    Accion = t.Accion,
+                    EstadoDestino = t.IdEstadoDestinoNavigation.Nombre
+                })
+                .ToListAsync();
+
+            foreach (var transicion in transiciones)
+            {
+                transicion.Seleccionada = transicionesSeleccionadas.Contains(transicion.IdCarreraFlujoTransicion);
+            }
+
             return new AccesoGrupoAsignacion
             {
                 IdGrupo = grupo.IdGrupo,
+                CodigoGrupo = grupo.CodigoGrupo,
                 DescripcionGrupo = grupo.Descripcion,
                 Formas = formas,
                 EstadosSolicitud = estados,
+                Transiciones = transiciones,
                 FormasSeleccionadas = seleccionadas.ToList(),
-                EstadosSolicitudSeleccionados = estadosSeleccionados.ToList()
+                EstadosSolicitudSeleccionados = estadosSeleccionados.ToList(),
+                TransicionesSeleccionadas = transicionesSeleccionadas.ToList()
             };
         }
     }

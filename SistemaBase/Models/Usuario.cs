@@ -12,14 +12,15 @@ namespace SistemaBase.Models
             SolicitudDocumentos = new HashSet<SolicitudDocumento>();
         }
 
-        public string IdUsuario { get; set; } = null!;
+        public int IdUsuario { get; set; }
+        public string CodigoUsuario { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
         public DateTime FecCreacion { get; set; }
-        public string CodGrupo { get; set; } = null!;
-        public string IdPersona { get; set; } = null!;
+        public int IdGrupo { get; set; }
+        public int IdPersona { get; set; }
         public string? Activo { get; set; }
 
-        public virtual GruposUsuario CodGrupoNavigation { get; set; } = null!;
+        public virtual GruposUsuario IdGrupoNavigation { get; set; } = null!;
         public virtual Persona IdPersonaNavigation { get; set; } = null!;
         public virtual ICollection<HistorialSolicitud> HistorialSolicituds { get; set; }
         public virtual ICollection<RevisionDecano> RevisionDecanos { get; set; }

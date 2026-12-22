@@ -31,12 +31,12 @@
             @foreach (var item in Model)
             {
                 <tr>
-                    <td class="text-center">@item.IdModulo</td>
+                    <td class="text-center">@item.IdModuloNavigation?.CodigoModulo</td>
                     <td>@item.NomForma</td>
                     <td>@item.Descripcion</td>
                     <td class="text-center">
-                        <button class="btnAbm" type="button" onclick="openAbmModal('@Url.Action("Edit", new { idModulo = item.IdModulo, nomForma = item.NomForma })')"><i class="fa fa-pencil"></i></button>
-                        <button class="btnEliminar" type="button" onclick="openAbmModal('@Url.Action("Delete", new { idModulo = item.IdModulo, nomForma = item.NomForma })')"><i class="fa fa-trash"></i></button>
+                        <button class="btnAbm" type="button" onclick="openAbmModal('@Url.Action("Edit", new { id = item.IdForma })')"><i class="fa fa-pencil"></i></button>
+                        <button class="btnEliminar" type="button" onclick="openAbmModal('@Url.Action("Delete", new { id = item.IdForma })')"><i class="fa fa-trash"></i></button>
                     </td>
                 </tr>
             }
@@ -51,12 +51,3 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        async function openAbmModal(url) {
-            const response = await fetch(url);
-            document.getElementById('abmModalContent').innerHTML = await response.text();
-            new bootstrap.Modal(document.getElementById('abmModal')).show();
-        }
-    </script>
-}

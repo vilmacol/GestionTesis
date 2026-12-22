@@ -19,7 +19,7 @@ namespace SistemaBase.Controllers
 
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Modulos.AsNoTracking().OrderBy(m => m.IdModulo).ToListAsync());
+            return View(await _context.Modulos.AsNoTracking().OrderBy(m => m.CodigoModulo).ToListAsync());
         }
 
         public IActionResult Create() => View();
@@ -35,7 +35,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(int id)
         {
             var modulo = await _context.Modulos.FindAsync(id);
             return modulo == null ? NotFound() : View(modulo);
@@ -43,7 +43,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, Modulo modulo)
+        public async Task<IActionResult> Edit(int id, Modulo modulo)
         {
             if (id != modulo.IdModulo) return NotFound();
             if (!ModelState.IsValid) return View(modulo);
@@ -53,7 +53,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(int id)
         {
             var modulo = await _context.Modulos.AsNoTracking().FirstOrDefaultAsync(m => m.IdModulo == id);
             return modulo == null ? NotFound() : View(modulo);
@@ -61,7 +61,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var modulo = await _context.Modulos.FindAsync(id);
             if (modulo != null)

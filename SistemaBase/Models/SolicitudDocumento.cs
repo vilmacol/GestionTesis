@@ -15,7 +15,7 @@ namespace SistemaBase.Models
         public string? ContentType { get; set; }
         public int? TamanoKb { get; set; }
         public DateTime FechaCarga { get; set; }
-        public string IdUsuarioCarga { get; set; } = null!;
+        public int IdUsuarioCarga { get; set; }
         public string? Observacion { get; set; }
         public string? Activo { get; set; }
 

@@ -1,6 +1,10 @@
 ﻿<!DOCTYPE html>
 <html lang="en-US" dir="ltr">
 @using System.Security.Claims
+@using System.Collections.Generic
+@using System.Linq
+@using System.Text.Json
+@inject SistemaBase.Models.UAADbContext MenuDb
 
 <head>
     <meta charset="UTF-8">
@@ -13,7 +17,9 @@
 
     <script src="/assets/js/config.js"></script>
 
-    <link rel="icon" type="image/x-icon" href="/assets/img/favicons/favicon.ico">
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true">
+    <link rel="shortcut icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true">
+    <link rel="apple-touch-icon" href="~/assets/img/favicons/apple-touch-icon.png" asp-append-version="true">
     <link href="~/css/css.css" rel="stylesheet" />
     <meta name="theme-color" content="#000000">
 
@@ -136,8 +142,18 @@
     }
 
     @{
-        bool isAdmin = (roleClaim == "ADMIN");
-        string displayStyle = "";
+        bool isAdmin = string.Equals(roleClaim, "ADMIN", StringComparison.OrdinalIgnoreCase);
+        // Pantallas habilitadas para el grupo del usuario (Accesos por Grupos). ADMIN ve todas.
+        var pantallasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!isAdmin && int.TryParse(User.FindFirst("IdGrupo")?.Value, out var idGrupoMenu))
+        {
+            pantallasPermitidas = new HashSet<string>(
+                MenuDb.GruposUsuarios.Where(g => g.IdGrupo == idGrupoMenu).SelectMany(g => g.Formas).Select(f => f.NomForma).ToList(),
+                StringComparer.OrdinalIgnoreCase);
+        }
+        bool PuedeVerPantalla(string nomForma) => isAdmin || pantallasPermitidas.Contains(nomForma);
+        string displayStyle = new[] { "ACCESO", "FORMA", "MODULO", "GRUPO", "USUARIO", "PERSONA", "ALUMNO", "FACULTAD", "CARRERA", "TUTOR", "TIPODOC", "TIPEXT", "DOCCARR", "FLUJOTES", "ESTSOL" }.Any(PuedeVerPantalla) ? "" : "display:none";
+        string displayStyleMovimientos = PuedeVerPantalla("ENTDOC") || PuedeVerPantalla("REVSOL") ? "" : "display:none";
         var cacheBuster = DateTime.Now.Ticks;
 
     }
@@ -200,6 +216,8 @@
                                                     </a>
                                                 </li> *@
 
+                                                @if (PuedeVerPantalla("ACCESO"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="AccesosGrupo" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -208,7 +226,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("FORMA"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Forma" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -217,7 +238,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("MODULO"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Modulo" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -226,7 +250,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("GRUPO"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="GruposUsuario" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -235,8 +262,11 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
 
+                                                @if (PuedeVerPantalla("USUARIO"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Usuario" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -245,7 +275,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
                                                
+                                                @if (PuedeVerPantalla("PERSONA"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Personas" asp-action="index" data-bs-toggle="" aria-expanded="false">
                                                         <div class="d-flex align-items-center">
@@ -253,6 +286,9 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
+                                                @if (PuedeVerPantalla("ALUMNO"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Alumno" asp-action="index" data-bs-toggle="" aria-expanded="false">
                                                         <div class="d-flex align-items-center">
@@ -260,6 +296,9 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
+                                                @if (PuedeVerPantalla("FACULTAD"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Facultad" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -268,6 +307,9 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
+                                                @if (PuedeVerPantalla("CARRERA"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Carrera" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -276,7 +318,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("TUTOR"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="Tutor" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -285,7 +330,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("TIPODOC"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="TipoDocumento" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -294,7 +342,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("TIPEXT"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="TipoExtension" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -303,7 +354,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("DOCCARR"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="CarreraDocumentoRequerido" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -312,7 +366,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("FLUJOTES"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="CarreraFlujoTransicion" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -321,7 +378,10 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
 
+                                                @if (PuedeVerPantalla("ESTSOL"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="EstadoSolicitud" asp-action="index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -330,6 +390,7 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
                                                 
 
                                             </ul>
@@ -341,7 +402,7 @@
 
                                     @*Fin sistema base *@
 
-                                    <span class="nav-item-wrapper">
+                                    <span class="nav-item-wrapper" style="@displayStyleMovimientos">
 
                                         <a class="nav-link dropdown-indicator label-1" href="#movimientos" role="button" onclick="handleDropdownClick(event, 'movimientos')">
                                             <div class="d-flex align-items-center">
@@ -357,6 +418,8 @@
                                             <ul class="nav collapse parent" data-bs-parent="#navbarVerticalCollapse" id="movimientos">
                                                 <p class="collapsed-nav-item-title d-none">Movimientos</p>
 
+                                                @if (PuedeVerPantalla("ENTDOC"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="EntradaDoc" asp-action="Index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -365,6 +428,9 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
+                                                @if (PuedeVerPantalla("REVSOL"))
+                                                {
                                                 <li class="nav-item">
                                                     <a class="nav-link" asp-controller="RevisionSolicitud" asp-action="Index"
                                                        data-bs-toggle="" aria-expanded="false">
@@ -373,6 +439,7 @@
                                                         </div>
                                                     </a>
                                                 </li>
+                                                }
                                             </ul>
                                         </div>
 
@@ -442,8 +509,8 @@
                                         <i class="fa fa-ellipsis-v"></i> 
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                                       @*  <li><a class="dropdown-item text-wrap" asp-controller="Login" asp-action="ActualizarPass" asp-route-user="@User.Identity.Name">Cambiar Contraseña</a></li> *@
-                                        <li><a class="dropdown-item text-wrap" asp-controller="Login" asp-action="Logout">Salir</a></li>
+                                         <li><a class="dropdown-item text-wrap" asp-controller="Login" asp-action="ActualizarPass" asp-route-user="@User.Identity.Name">Cambiar Contraseña</a></li> 
+                                        <li><a class="dropdown-item text-wrap" asp-controller="Login" asp-action="Logout" onclick="return confirm('¿Desea cerrar la sesión?');">Salir</a></li>
                                     </ul>
                                 </div>
                             </div>
@@ -796,7 +863,43 @@
     <script src="/vendors/choices/choices.min.js"></script>
     <script src="/vendors/tinymce/tinymce.min.js"></script>
     <script src="~/js/axios.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @*<script src="~/js/jquery-3.7.0.js"></script>*@
+
+    @{
+        var mensajesErrorModal = new List<string>();
+
+        if (TempData.Peek("Error") is string errorTempData && !string.IsNullOrWhiteSpace(errorTempData))
+        {
+            mensajesErrorModal.Add(errorTempData);
+        }
+
+        foreach (var modelState in ViewData.ModelState.Values)
+        {
+            foreach (var error in modelState.Errors)
+            {
+                var mensaje = string.IsNullOrWhiteSpace(error.ErrorMessage)
+                    ? "Ocurrio un error al procesar la solicitud."
+                    : error.ErrorMessage;
+
+                mensajesErrorModal.Add(mensaje);
+            }
+        }
+
+        mensajesErrorModal = mensajesErrorModal
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Distinct()
+            .ToList();
+    }
+
+    @if (mensajesErrorModal.Any())
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                showSystemErrorModal(@Html.Raw(JsonSerializer.Serialize(mensajesErrorModal)));
+            });
+        </script>
+    }
 
     <script>
         function loadPage(url) {

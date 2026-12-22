@@ -10,7 +10,8 @@ namespace SistemaBase.Models
             Formas = new HashSet<Forma>();
         }
 
-        public string IdModulo { get; set; } = null!;
+        public int IdModulo { get; set; }
+        public string CodigoModulo { get; set; } = null!;
         public string? Descripcion { get; set; }
 
         public virtual ICollection<Forma> Formas { get; set; }

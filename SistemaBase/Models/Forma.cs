@@ -7,15 +7,16 @@ namespace SistemaBase.Models
     {
         public Forma()
         {
-            IdGrupos = new HashSet<GruposUsuario>();
+            GruposUsuarios = new HashSet<GruposUsuario>();
         }
 
-        public string IdModulo { get; set; } = null!;
+        public int IdForma { get; set; }
+        public int IdModulo { get; set; }
         public string NomForma { get; set; } = null!;
         public string? Descripcion { get; set; }
 
         public virtual Modulo IdModuloNavigation { get; set; } = null!;
 
-        public virtual ICollection<GruposUsuario> IdGrupos { get; set; }
+        public virtual ICollection<GruposUsuario> GruposUsuarios { get; set; }
     }
 }

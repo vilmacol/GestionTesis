@@ -420,3 +420,6 @@ FodyWeavers.xsd
 *.sln.iml
 /documentacion
 /database
+
+# Compilaciones y pruebas temporales
+tmp/

@@ -23,7 +23,7 @@ namespace SistemaBase.Controllers
             return View(await _context.GruposUsuarios
                 .AsNoTracking()
                 .Include(g => g.IdFacultadNavigation)
-                .OrderBy(g => g.IdGrupo)
+                .OrderBy(g => g.CodigoGrupo)
                 .ToListAsync());
         }
 
@@ -39,6 +39,8 @@ namespace SistemaBase.Controllers
         {
             ModelState.Remove(nameof(GruposUsuario.Usuarios));
             ModelState.Remove(nameof(GruposUsuario.Formas));
+            ModelState.Remove(nameof(GruposUsuario.EstadoSolicituds));
+            ModelState.Remove(nameof(GruposUsuario.CarreraFlujoTransicions));
             if (!ModelState.IsValid)
             {
                 await CargarFacultades(gruposUsuario.IdFacultad);
@@ -50,7 +52,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(int id)
         {
             var grupo = await _context.GruposUsuarios.FindAsync(id);
             await CargarFacultades(grupo?.IdFacultad);
@@ -59,10 +61,12 @@ namespace SistemaBase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, GruposUsuario gruposUsuario)
+        public async Task<IActionResult> Edit(int id, GruposUsuario gruposUsuario)
         {
             ModelState.Remove(nameof(GruposUsuario.Usuarios));
             ModelState.Remove(nameof(GruposUsuario.Formas));
+            ModelState.Remove(nameof(GruposUsuario.EstadoSolicituds));
+            ModelState.Remove(nameof(GruposUsuario.CarreraFlujoTransicions));
             if (id != gruposUsuario.IdGrupo) return NotFound();
             if (!ModelState.IsValid)
             {
@@ -75,7 +79,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(int id)
         {
             var grupo = await _context.GruposUsuarios.AsNoTracking().FirstOrDefaultAsync(g => g.IdGrupo == id);
             return grupo == null ? NotFound() : View(grupo);
@@ -83,7 +87,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var grupo = await _context.GruposUsuarios.FindAsync(id);
             if (grupo != null)

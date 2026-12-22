@@ -1,0 +1,77 @@
+@model SistemaBase.ModelsCustom.CarreraDocumentoAsignacion
+
+@{
+    ViewData["Title"] = "Asignar documentos";
+    Layout = "";
+}
+
+<div class="modal-header">
+    <div>
+        <h5 class="modal-title">Documentos requeridos</h5>
+        <div class="text-700 fs--1">@Model.Carrera</div>
+    </div>
+    <button class="btn p-1" type="button" data-bs-dismiss="modal" aria-label="Close"><i class="fa fa-times"></i></button>
+</div>
+<div class="modal-body">
+    <form asp-action="Asignar" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="IdCarrera" />
+        <input type="hidden" asp-for="Carrera" />
+
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-bordered align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center col-1">Usar</th>
+                        <th>Documento</th>
+                        <th>Descripcion</th>
+                        <th class="text-center col-2">Obligatorio</th>
+                        <th>Observacion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Documentos.Count; i++)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                <input type="hidden" asp-for="Documentos[i].IdTipoDocumento" />
+                                <input type="hidden" asp-for="Documentos[i].Nombre" />
+                                <input type="hidden" asp-for="Documentos[i].Descripcion" />
+                                <input class="form-check-input documento-check" asp-for="Documentos[i].Seleccionado" />
+                            </td>
+                            <td>@Model.Documentos[i].Nombre</td>
+                            <td>@Model.Documentos[i].Descripcion</td>
+                            <td class="text-center">
+                                <input class="form-check-input obligatorio-check" asp-for="Documentos[i].Obligatorio" />
+                            </td>
+                            <td>
+                                <input class="form-control form-control-sm" asp-for="Documentos[i].Observacion" maxlength="250" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <button class="btnAbm" type="submit"><i class="fa fa-save"></i> Guardar</button>
+            <button class="btnAbmCancelar" type="button" data-bs-dismiss="modal">Cancelar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.querySelectorAll('#abmModalContent .documento-check').forEach((check) => {
+        const row = check.closest('tr');
+        const obligatorio = row.querySelector('.obligatorio-check');
+        const sync = () => {
+            obligatorio.disabled = !check.checked;
+            if (!check.checked) {
+                obligatorio.checked = false;
+            }
+        };
+
+        check.addEventListener('change', sync);
+        sync();
+    });
+</script>

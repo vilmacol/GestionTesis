@@ -10,7 +10,13 @@
             <h3 class="mb-2">Solicitud Nro. @Model.IdSolicitudTesis</h3>
             <p class="text-700 mb-0">Estado actual: <strong>@Model.Estado</strong></p>
         </div>
-        <div class="col-auto">
+        <div class="col-auto d-flex flex-wrap gap-2">
+            @if (Model.PuedeEditarSolicitud)
+            {
+                <a class="btnAbm" asp-controller="EntradaDoc" asp-action="Edit" asp-route-id="@Model.IdSolicitudTesis">
+                    <i class="fa fa-pencil"></i> Editar solicitud
+                </a>
+            }
             <a class="btnAbmCancelar" asp-action="Index">
                 <i class="fa fa-arrow-left"></i> Volver
             </a>

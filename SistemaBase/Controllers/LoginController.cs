@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using SistemaBase.Models;
+using SistemaBase.Helpers;
+using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 //using PJAuthenticationService;
 ///using SistemaBase.ModelsCustom;
-using Org.BouncyCastle.Crypto.Generators;
 using System.Text.RegularExpressions;
 
 namespace SistemaBase.Controllers
@@ -28,32 +29,14 @@ namespace SistemaBase.Controllers
         }
 
         [HttpPost]
-        public JsonResult PrimerLogin(string usuario, string pass)
+        public Task<JsonResult> PrimerLogin(string usuario, string pass)
         {
-            try
-            {
-                var usuarioExistente = _context.Usuarios.FirstOrDefault(x => x.IdUsuario == usuario && x.PasswordHash == usuario && usuario == pass );
-                if (usuarioExistente != null)
-                {
-                    return Json(new { success = true, redirect = Url.Action("ActualizarPass", "Login", new { user = usuario }) });
-                }
-
-                string hashedPassword = HashPassword(pass);
-                var persona = _context.Usuarios.FirstOrDefault(x => x.IdUsuario == usuario && x.PasswordHash == hashedPassword);
-                if (persona == null)
-                {
-                    return Json(new { success = false, message = "No tienes credenciales correctas" });
-                }
-
-                return Json(new { success = true });
-            }
-            catch
-            {
-                return Json(new { success = false, message = "Error en el servidor" });
-            }
+            // Compatibilidad con páginas anteriores, sin cambio obligatorio de clave.
+            return Login(usuario, pass);
         }
 
 
+        [Authorize]
         public IActionResult ActualizarPass(string user)
         {
             // Obtener el usuario autenticado
@@ -64,7 +47,7 @@ namespace SistemaBase.Controllers
             var usuario = user;
             if (string.IsNullOrEmpty(usuario))
             {
-                return RedirectToAction("Login"); // Si no está autenticado, redirigir
+                return RedirectToAction(nameof(Index)); // Si no está autenticado, volver al inicio de sesión
             }
 
             // Pasar el usuario a la vista
@@ -74,20 +57,40 @@ namespace SistemaBase.Controllers
 
 
         [HttpPost]
-        public JsonResult Login(string usuario, string pass)
+        public async Task<JsonResult> Login(string usuario, string pass)
         {
             try
             {
-                string hashedPassword = HashPassword(pass);
-
-                var login = _context.Usuarios.FirstOrDefault(x => x.IdUsuario == usuario && x.PasswordHash == hashedPassword);
-                if (login == null)
+                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrEmpty(pass))
                 {
                     return Json(new { success = false, message = "No tienes credenciales correctas" });
                 }
 
+                string hashedPassword = PasswordHashHelper.CreateHash(pass);
+
+                var login = await _context.Usuarios
+                    .Include(x => x.IdGrupoNavigation)
+                    .Include(x => x.IdPersonaNavigation)
+                    .FirstOrDefaultAsync(x => x.CodigoUsuario == usuario);
+                if (login == null || login.Activo == "N")
+                {
+                    return Json(new { success = false, message = "No tienes credenciales correctas" });
+                }
+
+                if (login.PasswordHash != hashedPassword)
+                {
+                    // Convertir únicamente las claves iniciales antiguas iguales al usuario.
+                    if (login.PasswordHash != login.CodigoUsuario || pass != login.CodigoUsuario)
+                    {
+                        return Json(new { success = false, message = "No tienes credenciales correctas" });
+                    }
+
+                    login.PasswordHash = hashedPassword;
+                    await _context.SaveChangesAsync();
+                }
+
                 // Buscar imagen del usuario
-                string fileName = $"{login.IdPersona}.png";
+                string fileName = $"{login.IdPersonaNavigation.Documento}.png";
                 string filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "assets", "img", fileName);
 
                 string fotoPerfil;
@@ -102,22 +105,23 @@ namespace SistemaBase.Controllers
                     fotoPerfil = "~/assets/img/user.png";
                 }
 
-                var persona = _context.Personas.FirstOrDefault(p => p.IdPersona == login.IdPersona);
+                var persona = login.IdPersonaNavigation;
 
                 // Crear identidad y autenticación
                 ClaimsIdentity identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme, ClaimTypes.Name, ClaimTypes.Role);
                 identity.AddClaims(new List<Claim>
                 {
-                    new Claim(ClaimTypes.Name, login.IdUsuario),
-                    new Claim(ClaimTypes.Role, login.CodGrupo),
+                    new Claim(ClaimTypes.Name, login.CodigoUsuario),
+                    new Claim(ClaimTypes.Role, login.IdGrupoNavigation.CodigoGrupo),
                     new Claim("IdUsuario", login.IdUsuario.ToString()),
-                    new Claim("IdPersona", login.IdUsuario),
+                    new Claim("IdPersona", login.IdPersona.ToString()),
+                    new Claim("IdGrupo", login.IdGrupo.ToString()),
                     new Claim("NombreUsuario", persona?.Nombre ?? ""),
                     new Claim("FotoPerfil", fotoPerfil)
                 });
 
                 ClaimsPrincipal userPrincipal = new ClaimsPrincipal(identity);
-                HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, userPrincipal, new AuthenticationProperties
+                await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, userPrincipal, new AuthenticationProperties
                 {
                     ExpiresUtc = DateTime.Now.AddMinutes(45)
                 });
@@ -132,57 +136,57 @@ namespace SistemaBase.Controllers
 
 
 
+        [Authorize]
         [HttpPost]
-        public async Task<IActionResult> ActualizarPassword(string usuario, string pass, string confirmarPass)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ActualizarPassword(string usuario, string passActual, string pass, string confirmarPass)
         {
+            if (User.Identity?.IsAuthenticated != true || usuario != User.Identity.Name)
+            {
+                return Forbid();
+            }
+
+            if (string.IsNullOrEmpty(passActual))
+            {
+                return Json(new { success = false, message = "Ingrese su contraseña actual." });
+            }
+
+            if (pass == passActual)
+            {
+                return Json(new { success = false, message = "La nueva contraseña no debe ser igual a la actual." });
+            }
+
             if (string.IsNullOrEmpty(pass) || pass != confirmarPass)
             {
-                TempData["Error"] = "Las contraseñas no coinciden.";
-                return RedirectToAction("ActualizarPassword");
+                return Json(new { success = false, message = "Las contraseñas no coinciden." });
             }
-           
+
+            if (!EsPasswordValido(pass))
+            {
+                return Json(new { success = false, message = "La contraseña debe tener al menos 8 caracteres, una mayúscula y un carácter especial." });
+            }
+
             try
             {
-                    var persona = await _context.Personas.FirstOrDefaultAsync(u => u.IdPersona == usuario);
-                if (persona == null)
+                var cuenta = await _context.Usuarios
+                    .FirstOrDefaultAsync(u => u.CodigoUsuario == User.Identity.Name);
+                if (cuenta == null)
                 {
-                    TempData["Error"] = "Datos incorrectos.";
-                    return RedirectToAction("Login");
+                    return Json(new { success = false, message = "No se encontró la cuenta del usuario." });
                 }
 
-                string hashedPassword = HashPassword(pass);
+                if (cuenta.PasswordHash != PasswordHashHelper.CreateHash(passActual))
+                {
+                    return Json(new { success = false, message = "La contraseña actual es incorrecta." });
+                }
 
-                var user = await _context.Usuarios.FirstOrDefaultAsync(u => u.IdPersona == usuario);
-                    if (user == null)
-                    {
-                        Usuario addUsuario = new()
-                        {
-                            IdUsuario = usuario,
-                            IdPersona = usuario,
-                            PasswordHash = hashedPassword,
-                            FecCreacion = DateTime.Now,
-                            CodGrupo ="USER",
-                            Activo ="S"
-
-                        };
-                        _context.Add(addUsuario);
-
-                    }
-                    else
-                    {
-                        user.PasswordHash = hashedPassword;
-                        _context.Update(user);
-                    }
-                    _context.SaveChanges();
-                    //await _context.SaveChangesAsync();
-
-                    
-                return Json(new { success = true });
+                cuenta.PasswordHash = PasswordHashHelper.CreateHash(pass);
+                await _context.SaveChangesAsync();
+                return Json(new { success = true, redirect = "/Bienvenido" });
             }
-            catch (Exception ex)
+            catch
             {
-                TempData["Error"] = "Ocurrió un error al actualizar la contraseña.";
-                return RedirectToAction("Login");
+                return Json(new { success = false, message = "No se pudo actualizar la contraseña. Intente nuevamente." });
             }
         }
 
@@ -190,40 +194,61 @@ namespace SistemaBase.Controllers
         private bool EsPasswordValido(string password)
         {
             // Expresión regular para validar:
-            // - Máximo 8 caracteres
+            // - Mínimo 8 caracteres
             // - Al menos una letra mayúscula
             // - Al menos un carácter especial
-            string pattern = @"^(?=.*[A-Z])(?=.*[\W_]).{1,8}$";
+            string pattern = @"^(?=.*[A-Z])(?=.*[\W_]).{8,}$";
             return Regex.IsMatch(password, pattern);
         }
 
 
         private string HashPassword(string password)
         {
-            using (var sha256 = System.Security.Cryptography.SHA256.Create())
+            return PasswordHashHelper.CreateHash(password);
+        }
+
+        private async Task<int> ObtenerIdGrupoPorCodigo(string codigoGrupo)
+        {
+            var grupo = await _context.GruposUsuarios.FirstOrDefaultAsync(g => g.CodigoGrupo == codigoGrupo);
+            if (grupo == null)
             {
-                var bytes = System.Text.Encoding.UTF8.GetBytes(password);
-                var hash = sha256.ComputeHash(bytes);
-                return Convert.ToBase64String(hash);
+                grupo = new GruposUsuario
+                {
+                    CodigoGrupo = codigoGrupo,
+                    Descripcion = codigoGrupo
+                };
+                _context.GruposUsuarios.Add(grupo);
+                await _context.SaveChangesAsync();
             }
+
+            return grupo.IdGrupo;
         }
 
 
 
         [HttpPost]
-        public bool loginsinws(string usuario, string pass)
+        public async Task<bool> loginsinws(string usuario, string pass)
         {
             try
             {
-                var login = _context.Usuarios.Where(x => x.IdUsuario == usuario && x.PasswordHash == pass)?.FirstOrDefault();
-                if (usuario == null)
+                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrEmpty(pass))
+                {
+                    return false;
+                }
+
+                var hashedPassword = PasswordHashHelper.CreateHash(pass);
+                var login = _context.Usuarios
+                    .Include(x => x.IdGrupoNavigation)
+                    .Include(x => x.IdPersonaNavigation)
+                    .FirstOrDefault(x => x.CodigoUsuario == usuario && x.PasswordHash == hashedPassword);
+                if (login == null || login.Activo == "N")
                 {
                     ViewData["MENSAJE"] = "No tienes credenciales correctas";
                     return false;
                 }
                 else
                 {
-                    var persona = _context.Personas.FirstOrDefault(p => p.IdPersona == login.IdPersona);
+                    var persona = login.IdPersonaNavigation;
                     //DEBEMOS CREAR UNA IDENTIDAD (name y role)
                     //Y UN PRINCIPAL
                     //DICHA IDENTIDAD DEBEMOS COMBINARLA CON LA COOKIE DE 
@@ -232,10 +257,11 @@ namespace SistemaBase.Controllers
                     //TODO USUARIO PUEDE CONTENER UNA SERIE DE CARACTERISTICAS
                     //LLAMADA CLAIMS.  DICHAS CARACTERISTICAS PODEMOS ALMACENARLAS
                     //DENTRO DE USER PARA UTILIZARLAS A LO LARGO DE LA APP
-                    Claim claimUserName = new Claim(ClaimTypes.Name, login.IdUsuario);
-                    Claim claimRole = new Claim(ClaimTypes.Role, login.CodGrupo);
+                    Claim claimUserName = new Claim(ClaimTypes.Name, login.CodigoUsuario);
+                    Claim claimRole = new Claim(ClaimTypes.Role, login.IdGrupoNavigation.CodigoGrupo);
                     Claim claimIdUsuario = new Claim("IdUsuario", login.IdUsuario.ToString());
-                    Claim claimIdPersona = new Claim("IdPersona", login.IdPersona);
+                    Claim claimIdPersona = new Claim("IdPersona", login.IdPersona.ToString());
+                    Claim claimIdGrupo = new Claim("IdGrupo", login.IdGrupo.ToString());
                     Claim claimNombreUser = new Claim("NombreUsuario", persona.Nombre);
 
                     //Claim claimUserName = new Claim(ClaimTypes.Name, login.CodUsuario);
@@ -244,10 +270,11 @@ namespace SistemaBase.Controllers
                     identity.AddClaim(claimRole);
                     identity.AddClaim(claimIdUsuario);
                     identity.AddClaim(claimIdPersona);
+                    identity.AddClaim(claimIdGrupo);
                     identity.AddClaim(claimNombreUser);
 
                     ClaimsPrincipal userPrincipal = new ClaimsPrincipal(identity);
-                    HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, userPrincipal, new AuthenticationProperties
+                    await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, userPrincipal, new AuthenticationProperties
                     {
                         ExpiresUtc = DateTime.Now.AddMinutes(45)
                     });

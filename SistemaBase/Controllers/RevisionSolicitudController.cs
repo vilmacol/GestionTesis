@@ -2,10 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 using SistemaBase.Filters;
+using SistemaBase.Helpers;
 using SistemaBase.Models;
 using SistemaBase.ModelsCustom;
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 
 namespace SistemaBase.Controllers
 {
@@ -45,10 +49,9 @@ namespace SistemaBase.Controllers
                 query = query.Where(s => s.IdAlumnoNavigation.IdCarrera == idCarrera.Value);
             }
 
-            if (estadosPermitidos.Any())
-            {
-                query = query.Where(s => estadosPermitidos.Contains(s.IdEstadoSolicitud));
-            }
+            // Un grupo solo ve las solicitudes en los estados que tiene asignados en "Accesos por Grupos".
+            // Si no tiene ninguno configurado, no ve solicitudes.
+            query = query.Where(s => estadosPermitidos.Contains(s.IdEstadoSolicitud));
 
             var solicitudes = await query
                 .OrderByDescending(s => s.FechaSolicitud)
@@ -107,7 +110,10 @@ namespace SistemaBase.Controllers
                     ? "application/octet-stream"
                     : documento.ContentType;
 
-                Response.Headers["Content-Disposition"] = $"inline; filename=\"{documento.NombreArchivo}\"";
+                // Los encabezados HTTP solo admiten ASCII: el nombre con tildes o "ñ" se envía codificado (filename*=UTF-8'').
+                var contentDisposition = new ContentDispositionHeaderValue("inline");
+                contentDisposition.SetHttpFileName(documento.NombreArchivo);
+                Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
                 return File(documento.ArchivoContenido, contentType);
             }
 
@@ -147,6 +153,13 @@ namespace SistemaBase.Controllers
             var transicion = model.IdCarreraFlujoTransicion.HasValue
                 ? await ObtenerTransicion(model.IdCarreraFlujoTransicion.Value, solicitud.IdAlumnoNavigation.IdCarrera, solicitud.IdEstadoSolicitud)
                 : null;
+
+            var transicionesPermitidas = await ObtenerTransicionesPermitidasGrupo();
+            if (transicion != null && !transicionesPermitidas.Contains(transicion.IdCarreraFlujoTransicion))
+            {
+                TempData["Error"] = "Su grupo no tiene permiso para ejecutar esta transicion.";
+                return RedirectToAction(nameof(Detalle), new { id = model.IdSolicitudTesis });
+            }
 
             if (transicion == null || transicion.IdEstadoDestino != model.IdEstadoSolicitudDestino)
             {
@@ -228,6 +241,8 @@ namespace SistemaBase.Controllers
                 Tutor = solicitud.IdTutorNavigation?.NombreCompleto ?? "Sin tutor",
                 Estado = solicitud.IdEstadoSolicitudNavigation.Nombre,
                 IdEstadoSolicitud = solicitud.IdEstadoSolicitud,
+                PuedeEditarSolicitud = await UsuarioEsSecretaria()
+                    && await SolicitudReglas.PuedeEditarseAsync(_context, solicitud.IdEstadoSolicitud, solicitud.IdAlumnoNavigation.IdCarrera),
                 Tema = solicitud.Tema,
                 ObservacionRecepcion = solicitud.ObservacionRecepcion,
                 FechaAsignacionTutor = solicitud.FechaAsignacionTutor,
@@ -283,11 +298,18 @@ namespace SistemaBase.Controllers
 
         private async Task<List<SolicitudRevisionTransicion>> ObtenerTransicionesDisponibles(int idCarrera, int idEstadoOrigen)
         {
+            var transicionesPermitidas = await ObtenerTransicionesPermitidasGrupo();
+            if (!transicionesPermitidas.Any())
+            {
+                return new List<SolicitudRevisionTransicion>();
+            }
+
             return await _context.CarreraFlujoTransicions
                 .AsNoTracking()
                 .Include(t => t.IdEstadoDestinoNavigation)
                 .Where(t => t.IdCarrera == idCarrera
                     && t.IdEstadoOrigen == idEstadoOrigen
+                    && transicionesPermitidas.Contains(t.IdCarreraFlujoTransicion)
                     && (t.Activo == null || t.Activo == "S"))
                 .OrderBy(t => t.Accion)
                 .Select(t => new SolicitudRevisionTransicion
@@ -302,9 +324,10 @@ namespace SistemaBase.Controllers
                 .ToListAsync();
         }
 
-        private string ObtenerIdUsuario()
+        private int ObtenerIdUsuario()
         {
-            return User.FindFirstValue("IdUsuario") ?? User.Identity?.Name ?? "admin";
+            // El filtro AccesoPantalla garantiza que la sesión tiene un IdUsuario válido; no se usa un usuario por defecto.
+            return int.Parse(User.FindFirstValue("IdUsuario")!);
         }
 
         private async Task<int?> ObtenerIdFacultadUsuario()
@@ -312,10 +335,10 @@ namespace SistemaBase.Controllers
             var idUsuario = ObtenerIdUsuario();
             var usuario = await _context.Usuarios
                 .AsNoTracking()
-                .Include(u => u.CodGrupoNavigation)
+                .Include(u => u.IdGrupoNavigation)
                 .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
 
-            return usuario?.CodGrupoNavigation?.IdFacultad;
+            return usuario?.IdGrupoNavigation?.IdFacultad;
         }
 
         private async Task<bool> PuedeAccederSolicitud(int idSolicitudTesis)
@@ -323,25 +346,18 @@ namespace SistemaBase.Controllers
             var idFacultadUsuario = await ObtenerIdFacultadUsuario();
             var estadosPermitidos = await ObtenerEstadosPermitidosGrupo();
             
-            var query = _context.SolicitudTeses
-                .AsNoTracking()
-                .Where(s => s.IdSolicitudTesis == idSolicitudTesis);
-
-            if (!idFacultadUsuario.HasValue)
+            if (!estadosPermitidos.Any())
             {
-                if (estadosPermitidos.Any())
-                {
-                    query = query.Where(s => estadosPermitidos.Contains(s.IdEstadoSolicitud));
-                }
-
-                return await query.AnyAsync();
+                return false;
             }
 
-            query = query.Where(s => s.IdAlumnoNavigation.IdCarreraNavigation.IdFacultad == idFacultadUsuario.Value);
+            var query = _context.SolicitudTeses
+                .AsNoTracking()
+                .Where(s => s.IdSolicitudTesis == idSolicitudTesis && estadosPermitidos.Contains(s.IdEstadoSolicitud));
 
-            if (estadosPermitidos.Any())
+            if (idFacultadUsuario.HasValue)
             {
-                query = query.Where(s => estadosPermitidos.Contains(s.IdEstadoSolicitud));
+                query = query.Where(s => s.IdAlumnoNavigation.IdCarreraNavigation.IdFacultad == idFacultadUsuario.Value);
             }
 
             return await query.AnyAsync();
@@ -379,22 +395,77 @@ namespace SistemaBase.Controllers
 
         private async Task<List<int>> ObtenerEstadosPermitidosGrupo()
         {
-            var codGrupo = ObtenerCodGrupoUsuario();
-            if (string.IsNullOrWhiteSpace(codGrupo))
+            var idGrupo = ObtenerIdGrupoUsuario();
+            if (!idGrupo.HasValue)
             {
                 return new List<int>();
             }
 
             return await _context.GruposUsuarios
                 .AsNoTracking()
-                .Where(g => g.IdGrupo == codGrupo)
+                .Where(g => g.IdGrupo == idGrupo.Value)
                 .SelectMany(g => g.EstadoSolicituds.Select(e => e.IdEstadoSolicitud))
                 .ToListAsync();
         }
 
-        private string? ObtenerCodGrupoUsuario()
+        private async Task<List<int>> ObtenerTransicionesPermitidasGrupo()
         {
-            return User.FindFirstValue(ClaimTypes.Role);
+            var idGrupo = ObtenerIdGrupoUsuario();
+            if (!idGrupo.HasValue)
+            {
+                return new List<int>();
+            }
+
+            return await _context.GruposUsuarios
+                .AsNoTracking()
+                .Where(g => g.IdGrupo == idGrupo.Value)
+                .SelectMany(g => g.CarreraFlujoTransicions.Select(t => t.IdCarreraFlujoTransicion))
+                .ToListAsync();
+        }
+
+        private int? ObtenerIdGrupoUsuario()
+        {
+            return int.TryParse(User.FindFirstValue("IdGrupo"), out var idGrupo) ? idGrupo : null;
+        }
+
+        private async Task<bool> UsuarioEsSecretaria()
+        {
+            var idGrupo = ObtenerIdGrupoUsuario();
+            if (!idGrupo.HasValue)
+            {
+                return false;
+            }
+
+            var grupo = await _context.GruposUsuarios
+                .AsNoTracking()
+                .Where(g => g.IdGrupo == idGrupo.Value)
+                .Select(g => new { g.CodigoGrupo, g.Descripcion })
+                .FirstOrDefaultAsync();
+
+            if (grupo == null)
+            {
+                return false;
+            }
+
+            var codigo = NormalizarTexto(grupo.CodigoGrupo);
+            var descripcion = NormalizarTexto(grupo.Descripcion);
+
+            return codigo.Contains("SECRETAR") || descripcion.Contains("SECRETAR");
+        }
+
+        private static string NormalizarTexto(string? texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+            {
+                return string.Empty;
+            }
+
+            var normalizado = texto.Normalize(NormalizationForm.FormD);
+            var sinAcentos = new string(normalizado
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                .ToArray());
+
+            return sinAcentos.ToUpperInvariant();
         }
     }
 }

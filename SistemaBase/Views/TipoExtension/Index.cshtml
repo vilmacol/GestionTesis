@@ -50,12 +50,3 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        async function openAbmModal(url) {
-            const response = await fetch(url);
-            document.getElementById('abmModalContent').innerHTML = await response.text();
-            new bootstrap.Modal(document.getElementById('abmModal')).show();
-        }
-    </script>
-}

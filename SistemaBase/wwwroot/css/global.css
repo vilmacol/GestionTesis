@@ -28,7 +28,9 @@ body,
 }
 
 .content {
-    padding: 1rem;
+    min-height: 100vh;
+    padding-top: calc(var(--phoenix-navbar-top-height, 4rem) + 1.5rem) !important;
+    padding-bottom: 1.5rem !important;
 }
 
 /* Contenedores y detalles */

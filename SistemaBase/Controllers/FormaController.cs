@@ -20,7 +20,7 @@ namespace SistemaBase.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var formas = _context.Formas.AsNoTracking().Include(f => f.IdModuloNavigation).OrderBy(f => f.IdModulo).ThenBy(f => f.NomForma);
+            var formas = _context.Formas.AsNoTracking().Include(f => f.IdModuloNavigation).OrderBy(f => f.IdModuloNavigation.CodigoModulo).ThenBy(f => f.NomForma);
             return View(await formas.ToListAsync());
         }
 
@@ -46,9 +46,9 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(string idModulo, string nomForma)
+        public async Task<IActionResult> Edit(int id)
         {
-            var forma = await _context.Formas.FindAsync(idModulo, nomForma);
+            var forma = await _context.Formas.FindAsync(id);
             if (forma == null) return NotFound();
             await CargarCombos(forma.IdModulo);
             return View(forma);
@@ -56,10 +56,10 @@ namespace SistemaBase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string idModulo, string nomForma, Forma forma)
+        public async Task<IActionResult> Edit(int id, Forma forma)
         {
             LimpiarValidaciones();
-            if (idModulo != forma.IdModulo || nomForma != forma.NomForma) return NotFound();
+            if (id != forma.IdForma) return NotFound();
             if (!ModelState.IsValid)
             {
                 await CargarCombos(forma.IdModulo);
@@ -67,46 +67,60 @@ namespace SistemaBase.Controllers
             }
 
             _context.Update(forma);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError(string.Empty, "No se pudo guardar el formulario. Verifique que no exista otro formulario con el mismo modulo y nombre.");
+                await CargarCombos(forma.IdModulo);
+                return View(forma);
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(string idModulo, string nomForma)
+        public async Task<IActionResult> Delete(int id)
         {
-            var forma = await _context.Formas.AsNoTracking().FirstOrDefaultAsync(f => f.IdModulo == idModulo && f.NomForma == nomForma);
+            var forma = await _context.Formas.AsNoTracking().FirstOrDefaultAsync(f => f.IdForma == id);
             return forma == null ? NotFound() : View(forma);
         }
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string idModulo, string nomForma)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var forma = await _context.Formas.FindAsync(idModulo, nomForma);
+            var forma = await _context.Formas
+                .Include(f => f.GruposUsuarios)
+                .FirstOrDefaultAsync(f => f.IdForma == id);
+
             if (forma != null)
             {
                 try
                 {
+                    forma.GruposUsuarios.Clear();
                     _context.Formas.Remove(forma);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateException)
                 {
-                    TempData["Error"] = "No se puede eliminar el formulario porque tiene accesos relacionados.";
+                    TempData["Error"] = "No se pudo eliminar el formulario porque tiene otros registros relacionados.";
                 }
             }
 
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task CargarCombos(string? idModulo = null)
+        private async Task CargarCombos(int? idModulo = null)
         {
-            ViewData["IdModulo"] = new SelectList(await _context.Modulos.AsNoTracking().OrderBy(m => m.IdModulo).ToListAsync(), "IdModulo", "IdModulo", idModulo);
+            ViewData["IdModulo"] = new SelectList(await _context.Modulos.AsNoTracking().OrderBy(m => m.CodigoModulo).ToListAsync(), "IdModulo", "CodigoModulo", idModulo);
         }
 
         private void LimpiarValidaciones()
         {
             ModelState.Remove(nameof(Forma.IdModuloNavigation));
-            ModelState.Remove(nameof(Forma.IdGrupos));
+            ModelState.Remove(nameof(Forma.GruposUsuarios));
         }
     }
 }

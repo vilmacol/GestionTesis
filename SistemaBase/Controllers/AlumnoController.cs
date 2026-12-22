@@ -80,6 +80,14 @@ namespace SistemaBase.Controllers
             var existente = await _context.Alumnos.AsNoTracking().FirstOrDefaultAsync(a => a.IdAlumno == id);
             if (existente == null) return NotFound();
 
+            var errorCarrera = await Helpers.SolicitudReglas.ValidarCambioCarreraAlumnoAsync(_context, id, alumno.IdCarrera);
+            if (errorCarrera != null)
+            {
+                ModelState.AddModelError(nameof(Alumno.IdCarrera), errorCarrera);
+                await CargarCombos(alumno.IdCarrera);
+                return View(alumno);
+            }
+
             alumno.FechaRegistro = existente.FechaRegistro;
             alumno.Activo = string.IsNullOrWhiteSpace(alumno.Activo) ? "S" : alumno.Activo;
 

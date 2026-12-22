@@ -42,7 +42,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(int id)
         {
             var persona = await _context.Personas.FindAsync(id);
             return persona == null ? NotFound() : View(persona);
@@ -50,7 +50,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, Persona persona)
+        public async Task<IActionResult> Edit(int id, Persona persona)
         {
             ModelState.Remove(nameof(Persona.Usuarios));
             if (id != persona.IdPersona) return NotFound();
@@ -67,7 +67,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(int id)
         {
             var persona = await _context.Personas.AsNoTracking().FirstOrDefaultAsync(p => p.IdPersona == id);
             return persona == null ? NotFound() : View(persona);
@@ -75,7 +75,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var persona = await _context.Personas.FindAsync(id);
             if (persona != null)

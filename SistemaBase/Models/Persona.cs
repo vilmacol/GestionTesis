@@ -10,7 +10,8 @@ namespace SistemaBase.Models
             Usuarios = new HashSet<Usuario>();
         }
 
-        public string IdPersona { get; set; } = null!;
+        public int IdPersona { get; set; }
+        public string Documento { get; set; } = null!;
         public string? Nombre { get; set; }
         public string? Sexo { get; set; }
         public DateTime? FecNacimiento { get; set; }

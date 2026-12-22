@@ -37,21 +37,24 @@ namespace SistemaBase.Models
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            if (!optionsBuilder.IsConfigured)
-            {
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see http://go.microsoft.com/fwlink/?LinkId=723263.
-                optionsBuilder.UseSqlServer("Server=DESKTOP-KP48E0B\\SQLEXPRESS;Database=GestionTesis;Trusted_Connection=True;Encrypt=False;MultipleActiveResultSets=True;TrustServerCertificate=True");
-            }
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            var isPostgreSql = Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+            var dateTimeColumnType = isPostgreSql ? "timestamp without time zone" : "datetime";
+            var currentTimestampSql = isPostgreSql ? "CURRENT_TIMESTAMP" : "(getdate())";
+            var trueSql = isPostgreSql ? "TRUE" : "((1))";
+            var falseSql = isPostgreSql ? "FALSE" : "((0))";
+
             modelBuilder.Entity<Alumno>(entity =>
             {
                 entity.HasKey(e => e.IdAlumno)
                     .HasName("PK__ALUMNO__460B4740260C5C20");
 
                 entity.ToTable("ALUMNO");
+
+                entity.Property(e => e.IdAlumno).ValueGeneratedOnAdd();
 
                 entity.HasIndex(e => e.NroDocumento, "IX_ALUMNO_NRODOCUMENTO")
                     .IsUnique();
@@ -73,8 +76,8 @@ namespace SistemaBase.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.FechaRegistro)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.Nombres)
                     .HasMaxLength(100)
@@ -106,6 +109,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("CARRERA");
 
+                entity.Property(e => e.IdCarrera).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Descripcion)
                     .HasMaxLength(255)
                     .IsUnicode(false)
@@ -129,6 +134,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("CARRERA_DOCUMENTO_REQUERIDO");
 
+                entity.Property(e => e.IdCarreraDocumentoRequerido).ValueGeneratedOnAdd();
+
                 entity.HasIndex(e => new { e.IdCarrera, e.IdTipoDocumento }, "IX_CDR")
                     .IsUnique();
 
@@ -139,7 +146,7 @@ namespace SistemaBase.Models
 
                 entity.Property(e => e.Obligatorio)
                     .IsRequired()
-                    .HasDefaultValueSql("((1))");
+                    .HasDefaultValueSql(trueSql);
 
                 entity.Property(e => e.Observacion)
                     .HasMaxLength(250)
@@ -165,6 +172,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("CARRERA_FLUJO_TRANSICION");
 
+                entity.Property(e => e.IdCarreraFlujoTransicion).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Accion)
                     .HasMaxLength(100)
                     .IsUnicode(false);
@@ -176,11 +185,11 @@ namespace SistemaBase.Models
 
                 entity.Property(e => e.RequiereComentario)
                     .IsRequired()
-                    .HasDefaultValueSql("((0))");
+                    .HasDefaultValueSql(falseSql);
 
                 entity.Property(e => e.RequiereFechaPresentacion)
                     .IsRequired()
-                    .HasDefaultValueSql("((0))");
+                    .HasDefaultValueSql(falseSql);
 
                 entity.HasOne(d => d.IdCarreraNavigation)
                     .WithMany(p => p.CarreraFlujoTransicions)
@@ -199,6 +208,23 @@ namespace SistemaBase.Models
                     .HasForeignKey(d => d.IdEstadoOrigen)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_CFT_ESTADO_ORIGEN");
+
+                entity.HasMany(d => d.GruposUsuarios)
+                    .WithMany(p => p.CarreraFlujoTransicions)
+                    .UsingEntity<Dictionary<string, object>>(
+                        "GruposFlujoTransicion",
+                        l => l.HasOne<GruposUsuario>().WithMany().HasForeignKey("IdGrupo").OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_GFT_GRUPO"),
+                        r => r.HasOne<CarreraFlujoTransicion>().WithMany().HasForeignKey("IdCarreraFlujoTransicion").OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_GFT_TRANSICION"),
+                        j =>
+                        {
+                            j.HasKey("IdGrupo", "IdCarreraFlujoTransicion");
+
+                            j.ToTable("GRUPOS_FLUJO_TRANSICION");
+
+                            j.IndexerProperty<int>("IdGrupo");
+
+                            j.IndexerProperty<int>("IdCarreraFlujoTransicion");
+                        });
             });
 
             modelBuilder.Entity<EstadoSolicitud>(entity =>
@@ -207,6 +233,8 @@ namespace SistemaBase.Models
                     .HasName("PK__ESTADO_S__4148EDBC90A0BB2D");
 
                 entity.ToTable("ESTADO_SOLICITUD");
+
+                entity.Property(e => e.IdEstadoSolicitud).ValueGeneratedOnAdd();
 
                 entity.HasIndex(e => e.Nombre, "UQ__ESTADO_S__75E3EFCF9C9F8A01")
                     .IsUnique();
@@ -236,7 +264,7 @@ namespace SistemaBase.Models
 
                             j.ToTable("GRUPOS_ESTADOS_SOLICITUD");
 
-                            j.IndexerProperty<string>("IdGrupo").HasMaxLength(6).IsUnicode(false);
+                            j.IndexerProperty<int>("IdGrupo");
 
                             j.IndexerProperty<int>("IdEstadoSolicitud");
                         });
@@ -244,13 +272,15 @@ namespace SistemaBase.Models
 
             modelBuilder.Entity<Forma>(entity =>
             {
-                entity.HasKey(e => new { e.IdModulo, e.NomForma });
+                entity.HasKey(e => e.IdForma)
+                    .HasName("PK_FORMAS");
 
                 entity.ToTable("FORMAS");
 
-                entity.Property(e => e.IdModulo)
-                    .HasMaxLength(2)
-                    .IsUnicode(false);
+                entity.Property(e => e.IdForma).ValueGeneratedOnAdd();
+
+                entity.HasIndex(e => new { e.IdModulo, e.NomForma }, "UQ_FORMAS_MODULO_NOMBRE")
+                    .IsUnique();
 
                 entity.Property(e => e.NomForma)
                     .HasMaxLength(10)
@@ -276,6 +306,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("FACULTAD");
 
+                entity.Property(e => e.IdFacultad).ValueGeneratedOnAdd();
+
                 entity.HasIndex(e => e.Codigo, "UQ_FACULTAD_CODIGO")
                     .IsUnique();
 
@@ -300,9 +332,15 @@ namespace SistemaBase.Models
 
                 entity.ToTable("GRUPOS_USUARIOS");
 
-                entity.Property(e => e.IdGrupo)
+                entity.Property(e => e.IdGrupo).ValueGeneratedOnAdd();
+
+                entity.HasIndex(e => e.CodigoGrupo, "UQ_GRUPOS_USUARIOS_CODIGO")
+                    .IsUnique();
+
+                entity.Property(e => e.CodigoGrupo)
                     .HasMaxLength(6)
-                    .IsUnicode(false);
+                    .IsUnicode(false)
+                    .HasColumnName("CODIGO_GRUPO");
 
                 entity.Property(e => e.Descripcion)
                     .HasMaxLength(40)
@@ -315,22 +353,20 @@ namespace SistemaBase.Models
                     .HasConstraintName("FK_GRUPOS_USUARIOS_FACULTAD");
 
                 entity.HasMany(d => d.Formas)
-                    .WithMany(p => p.IdGrupos)
+                    .WithMany(p => p.GruposUsuarios)
                     .UsingEntity<Dictionary<string, object>>(
                         "AccesosGrupo",
-                        l => l.HasOne<Forma>().WithMany().HasForeignKey("IdModulo", "NomForma").OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_ACCESOS_GRUPOS_FORMA"),
+                        l => l.HasOne<Forma>().WithMany().HasForeignKey("IdForma").OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_ACCESOS_GRUPOS_FORMA"),
                         r => r.HasOne<GruposUsuario>().WithMany().HasForeignKey("IdGrupo").OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("FK_ACCESOS_GRUPOS_GRUPO"),
                         j =>
                         {
-                            j.HasKey("IdGrupo", "IdModulo", "NomForma");
+                            j.HasKey("IdGrupo", "IdForma");
 
                             j.ToTable("ACCESOS_GRUPOS");
 
-                            j.IndexerProperty<string>("IdGrupo").HasMaxLength(6).IsUnicode(false);
+                            j.IndexerProperty<int>("IdGrupo");
 
-                            j.IndexerProperty<string>("IdModulo").HasMaxLength(2).IsUnicode(false);
-
-                            j.IndexerProperty<string>("NomForma").HasMaxLength(10).IsUnicode(false).HasColumnName("NOM_FORMA");
+                            j.IndexerProperty<int>("IdForma");
                         });
             });
 
@@ -340,6 +376,8 @@ namespace SistemaBase.Models
                     .HasName("PK__HISTORIA__75162DB04C40BB34");
 
                 entity.ToTable("HISTORIAL_SOLICITUD");
+
+                entity.Property(e => e.IdHistorialSolicitud).ValueGeneratedOnAdd();
 
                 entity.Property(e => e.Accion)
                     .HasMaxLength(150)
@@ -354,12 +392,8 @@ namespace SistemaBase.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.FechaMovimiento)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
-
-                entity.Property(e => e.IdUsuario)
-                    .HasMaxLength(15)
-                    .IsUnicode(false);
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.Observacion)
                     .HasMaxLength(1000)
@@ -385,9 +419,15 @@ namespace SistemaBase.Models
 
                 entity.ToTable("MODULOS");
 
-                entity.Property(e => e.IdModulo)
+                entity.Property(e => e.IdModulo).ValueGeneratedOnAdd();
+
+                entity.HasIndex(e => e.CodigoModulo, "UQ_MODULOS_CODIGO")
+                    .IsUnique();
+
+                entity.Property(e => e.CodigoModulo)
                     .HasMaxLength(2)
-                    .IsUnicode(false);
+                    .IsUnicode(false)
+                    .HasColumnName("CODIGO_MODULO");
 
                 entity.Property(e => e.Descripcion)
                     .HasMaxLength(80)
@@ -402,7 +442,12 @@ namespace SistemaBase.Models
 
                 entity.ToTable("PERSONAS");
 
-                entity.Property(e => e.IdPersona)
+                entity.Property(e => e.IdPersona).ValueGeneratedOnAdd();
+
+                entity.HasIndex(e => e.Documento, "UQ_PERSONAS_DOCUMENTO")
+                    .IsUnique();
+
+                entity.Property(e => e.Documento)
                     .HasMaxLength(30)
                     .IsUnicode(false);
 
@@ -422,13 +467,13 @@ namespace SistemaBase.Models
                     .HasColumnName("ESTADO_CIVIL");
 
                 entity.Property(e => e.FecActualizacion)
-                    .HasColumnType("datetime")
+                    .HasColumnType(dateTimeColumnType)
                     .HasColumnName("FEC_ACTUALIZACION");
 
                 entity.Property(e => e.FecAlta)
-                    .HasColumnType("datetime")
+                    .HasColumnType(dateTimeColumnType)
                     .HasColumnName("FEC_ALTA")
-                    .HasDefaultValueSql("(getdate())");
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.FecNacimiento)
                     .HasPrecision(0)
@@ -457,6 +502,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("REVISION_DECANO");
 
+                entity.Property(e => e.IdRevisionDecano).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Comentario)
                     .HasMaxLength(1000)
                     .IsUnicode(false);
@@ -466,12 +513,8 @@ namespace SistemaBase.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.FechaRevision)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
-
-                entity.Property(e => e.IdUsuarioDecano)
-                    .HasMaxLength(15)
-                    .IsUnicode(false);
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.HasOne(d => d.IdSolicitudTesisNavigation)
                     .WithMany(p => p.RevisionDecanos)
@@ -493,6 +536,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("SOLICITUD_DOCUMENTO");
 
+                entity.Property(e => e.IdSolicitudDocumento).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Activo)
                     .HasMaxLength(1)
                     .IsUnicode(false)
@@ -509,12 +554,8 @@ namespace SistemaBase.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.FechaCarga)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
-
-                entity.Property(e => e.IdUsuarioCarga)
-                    .HasMaxLength(15)
-                    .IsUnicode(false);
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.NombreArchivo)
                     .HasMaxLength(255)
@@ -556,22 +597,24 @@ namespace SistemaBase.Models
 
                 entity.ToTable("SOLICITUD_TESIS");
 
+                entity.Property(e => e.IdSolicitudTesis).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Activo)
                     .HasMaxLength(1)
                     .IsUnicode(false)
                     .IsFixedLength();
 
-                entity.Property(e => e.FechaAsignacionTutor).HasColumnType("datetime");
+                entity.Property(e => e.FechaAsignacionTutor).HasColumnType(dateTimeColumnType);
 
-                entity.Property(e => e.FechaEnvioDecano).HasColumnType("datetime");
+                entity.Property(e => e.FechaEnvioDecano).HasColumnType(dateTimeColumnType);
 
-                entity.Property(e => e.FechaPresentacion).HasColumnType("datetime");
+                entity.Property(e => e.FechaPresentacion).HasColumnType(dateTimeColumnType);
 
-                entity.Property(e => e.FechaRespuestaDecano).HasColumnType("datetime");   
+                entity.Property(e => e.FechaRespuestaDecano).HasColumnType(dateTimeColumnType);   
 
                 entity.Property(e => e.FechaSolicitud)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.ObservacionRecepcion)
                     .HasMaxLength(500)
@@ -610,6 +653,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("TIPO_DOCUMENTO");
 
+                entity.Property(e => e.IdTipoDocumento).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Activo)
                     .HasMaxLength(1)
                     .IsUnicode(false)
@@ -630,6 +675,8 @@ namespace SistemaBase.Models
                     .HasName("PK_TIPO_EXTENSION");
 
                 entity.ToTable("TIPO_EXTENSION");
+
+                entity.Property(e => e.IdTipoExtension).ValueGeneratedOnAdd();
 
                 entity.HasIndex(e => e.Extension, "UQ_TIPO_EXTENSION_EXTENSION")
                     .IsUnique();
@@ -659,6 +706,8 @@ namespace SistemaBase.Models
 
                 entity.ToTable("TUTOR");
 
+                entity.Property(e => e.IdTutor).ValueGeneratedOnAdd();
+
                 entity.Property(e => e.Activo)
                     .HasMaxLength(1)
                     .IsUnicode(false)
@@ -673,8 +722,8 @@ namespace SistemaBase.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.FechaRegistro)
-                    .HasColumnType("datetime")
-                    .HasDefaultValueSql("(getdate())");
+                    .HasColumnType(dateTimeColumnType)
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.NombreCompleto)
                     .HasMaxLength(150)
@@ -692,9 +741,15 @@ namespace SistemaBase.Models
 
                 entity.ToTable("USUARIOS");
 
-                entity.Property(e => e.IdUsuario)
+                entity.Property(e => e.IdUsuario).ValueGeneratedOnAdd();
+
+                entity.HasIndex(e => e.CodigoUsuario, "UQ_USUARIOS_CODIGO")
+                    .IsUnique();
+
+                entity.Property(e => e.CodigoUsuario)
                     .HasMaxLength(15)
-                    .IsUnicode(false);
+                    .IsUnicode(false)
+                    .HasColumnName("CODIGO_USUARIO");
 
                 entity.Property(e => e.Activo)
                     .HasMaxLength(1)
@@ -702,28 +757,19 @@ namespace SistemaBase.Models
                     .HasColumnName("ACTIVO")
                     .IsFixedLength();
 
-                entity.Property(e => e.CodGrupo)
-                    .HasMaxLength(6)
-                    .IsUnicode(false)
-                    .HasColumnName("COD_GRUPO");
-
                 entity.Property(e => e.FecCreacion)
-                    .HasColumnType("datetime")
+                    .HasColumnType(dateTimeColumnType)
                     .HasColumnName("FEC_CREACION")
-                    .HasDefaultValueSql("(getdate())");
-
-                entity.Property(e => e.IdPersona)
-                    .HasMaxLength(30)
-                    .IsUnicode(false);
+                    .HasDefaultValueSql(currentTimestampSql);
 
                 entity.Property(e => e.PasswordHash)
                     .HasMaxLength(255)
                     .IsUnicode(false)
                     .HasColumnName("PASSWORD_HASH");
 
-                entity.HasOne(d => d.CodGrupoNavigation)
+                entity.HasOne(d => d.IdGrupoNavigation)
                     .WithMany(p => p.Usuarios)
-                    .HasForeignKey(d => d.CodGrupo)
+                    .HasForeignKey(d => d.IdGrupo)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_USUARIOS_GRUPO");
 

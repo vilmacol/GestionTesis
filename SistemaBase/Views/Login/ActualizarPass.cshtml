@@ -3,10 +3,11 @@
 }
 
 <form class="was-validated" id="FormLogin" onsubmit="actualizarPassword(event)" style="background: #F0F3F4;">
+    @Html.AntiForgeryToken()
     <div class="container">
         <div class="row flex-center min-vh-100 py-5">
 
-            <div class="col-sm-10 col-md-8 col-lg-5 col-xl-5 col-xxl-3" style="background: #224683; border-radius: 5px">
+            <div class="col-sm-10 col-md-8 col-lg-5 col-xl-5 col-xxl-3" style="background: #6f1420; border-radius: 5px">
 
                 <div class="text-center mt-4">
                     <img src="../../../assets/img/logo.png" alt="phoenix" width="200" />
@@ -16,12 +17,19 @@
                     <label class="form-label" for="email" style="color: white !important;">Usuario</label>
                     <div class="form-icon-container">
                         <input class="form-control form-icon-input" id="usuario" value="@ViewBag.Usuario" name="usuario" type="text" readonly placeholder="Usuario" />
-                        <input type="hidden" name="usuario" value="@ViewBag.Usuario" />
                         </div>
 
 
                 </div>
 
+
+                <div class="mb-3 text-start">
+                    <label class="form-label" for="passActual" style="color: white !important;">Contraseña Actual</label>
+                    <div class="form-icon-container">
+                        <input class="form-control form-icon-input" name="passActual" id="passActual" type="password" placeholder="Contraseña Actual" required autocomplete="current-password" oninput="validarPassword()" />
+                        <span class="fas fa-lock text-900 fs--1 form-icon"></span>
+                    </div>
+                </div>
 
                 <div class="mb-3 text-start">
                     <label class="form-label" for="pass" style="color: white !important;">Nueva Contraseña</label>
@@ -56,13 +64,14 @@
                 </div>
 
                 <div class="text-center">
-                    <button class="btnAbm mb-4" id="btnGuardar" type="submit" style="width: 80%;">Guardar</button>
+                    <div id="mensajePassword" class="text-danger small mb-3" role="alert" aria-live="polite"></div>
+                    <button class="btnAbm mb-4" id="btnGuardar" type="submit" style="width: 80%;" disabled>Guardar</button>
                 </div>
                 <!-- <button class="btn btn-primary w-100 mb-3" type="submit" style="margin-bottom: 20px !important;">Ingresar</button> -->
-                </div?>
+                </div>
             </div>
         </div>
 </form>
 
 
-<script src="~/js/ConfigPass.js"></script>
+<script src="~/js/ConfigPass.js" asp-append-version="true"></script>

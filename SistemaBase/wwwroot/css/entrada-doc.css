@@ -1,0 +1,62 @@
+/* Estilos exclusivos de recepción; no modifican otras pantallas. */
+.entrada-doc { --ed-accent: #9f1d2c; --ed-ink: #30242a; --ed-muted: #70666c; }
+.entrada-doc .entrada-hero { margin: 0 0 22px; padding: 28px 30px; border: 1px solid #ebdce0; border-left: 5px solid var(--ed-accent); border-radius: 16px; background: linear-gradient(115deg, #fff 45%, #fcf0f2); }
+.entrada-doc .entrada-eyebrow { display: flex; align-items: center; gap: 9px; color: var(--ed-accent); font-size: .7rem; font-weight: 750; letter-spacing: .14em; margin-bottom: 10px; }
+.entrada-doc .entrada-hero h3 { font-size: clamp(1.45rem, 2.4vw, 2rem); letter-spacing: -.035em; color: var(--ed-ink); }
+.entrada-doc .entrada-description { color: var(--ed-muted); font-size: .9rem; max-width: 680px; line-height: 1.7; }
+.entrada-doc .entrada-sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
+.entrada-doc .entrada-sections a { display: flex; align-items: center; gap: 13px; border: 1px solid #e5e0e3; background: #fff; padding: 16px 18px; border-radius: 12px; color: var(--ed-ink); text-decoration: none; transition: border-color .18s, box-shadow .18s, transform .18s; }
+.entrada-doc .entrada-sections a:hover { border-color: #c78994; box-shadow: 0 5px 16px #6f14200b; transform: translateY(-2px); }
+.entrada-doc .entrada-sections a:focus-visible { outline: 3px solid #c78994; outline-offset: 3px; }
+.entrada-doc .entrada-sections a > span { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; background: #f8ecef; color: var(--ed-accent); font-size: .8rem; font-weight: 700; flex-shrink: 0; }
+.entrada-doc .entrada-sections strong, .entrada-doc .entrada-sections small { display: block; }
+.entrada-doc .entrada-sections strong { font-size: .85rem; margin-bottom: 3px; }
+.entrada-doc .entrada-sections small { color: var(--ed-muted); font-size: .73rem; }
+.entrada-doc .entrada-sections a > i { margin-left: auto; color: #b1a2aa; font-size: .7rem; }
+.entrada-doc fieldset.entrada-card.scheduler-border { min-width: 0; margin-bottom: 0 !important; padding: 10px 24px 25px !important; border: 1px solid #e7e0e4 !important; border-radius: 14px; box-shadow: 0 4px 16px #30242a04; scroll-margin-top: 110px; }
+.entrada-doc .entrada-card legend.scheduler-border { float: none; display: flex; align-items: center; gap: 10px; margin: -5px 0 0; padding: 0 8px; font-size: 1rem !important; color: var(--ed-ink); }
+.entrada-doc .entrada-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; background: #f8ecef; color: var(--ed-accent); border-radius: 10px; font-size: .9rem; }
+.entrada-doc .entrada-section-hint { font-size: .8rem; color: var(--ed-muted); line-height: 1.65; margin: 3px 0 21px; }
+.entrada-doc .form-label { color: #51434b; font-size: .8rem; margin-bottom: 7px; }
+.entrada-doc .form-label[for="NroDocumento"]::after, .entrada-doc .form-label[for="NombreAlumno"]::after, .entrada-doc .form-label[for="IdCarrera"]::after { content: " *"; color: var(--ed-accent); }
+.entrada-doc .form-control, .entrada-doc .form-select { border: 1px solid #ded6dc; border-radius: 8px; min-height: 42px; font-size: .85rem; background-color: #fff; transition: box-shadow .18s, border-color .18s; }
+.entrada-doc .form-control::placeholder { color: #a0939b; font-size: .8rem; }
+.entrada-doc .form-control:focus, .entrada-doc .form-select:focus { border-color: #b96172; box-shadow: 0 0 0 3px #9f1d2c12; }
+.entrada-doc textarea.form-control { resize: vertical; line-height: 1.7; padding: 12px; }
+.entrada-doc #seccionTesis .form-select { margin-bottom: 17px; }
+.entrada-doc .entrada-counter { min-height: 18px; padding-top: 5px; text-align: right; font-size: .68rem; color: var(--ed-muted); }
+.entrada-doc #mensajeAlumno:not(:empty) { padding: 9px 12px; background: #f7f5f6; border-radius: 8px; line-height: 1.5; }
+.entrada-doc .btnAbm { border-radius: 9px; min-height: 42px; transition: transform .15s, box-shadow .15s; }
+.entrada-doc .btnAbm:hover { transform: translateY(-1px); box-shadow: 0 4px 12px #9f1d2c22; }
+.entrada-doc .entrada-doc-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 3px 0 10px; }
+.entrada-doc .entrada-doc-summary { flex-shrink: 0; border-radius: 20px; padding: 6px 11px; background: #f3eff1; color: #66505c; font-size: .72rem; font-weight: 600; }
+.entrada-doc .entrada-formats { font-size: .72rem; color: var(--ed-muted); margin-bottom: 20px; }
+.entrada-doc .entrada-document { margin: 0 0 12px; border: 1px solid #e8e1e5 !important; border-radius: 10px; padding: 15px 12px !important; background: #fdfcfd; transition: background .18s, border-color .18s; }
+.entrada-doc .entrada-document:last-child { margin-bottom: 0; }
+.entrada-doc .entrada-document.has-file { background: #f6fbf7; border-color: #a7cbb0 !important; }
+.entrada-doc .entrada-document-name { color: #40323b; font-size: .85rem; margin-bottom: 8px; overflow-wrap: anywhere; }
+.entrada-doc .entrada-document-name i { color: #9d7b8b; margin-right: 6px; }
+.entrada-doc .entrada-requirement { display: inline-block; background: #eeeaf0; border-radius: 5px; padding: 3px 7px; font-size: .65rem; color: #6b5b69; font-weight: 600; }
+.entrada-doc .entrada-requirement.is-required { background: #f8e9ed; color: #90273b; }
+.entrada-doc input[type="file"] { padding: 7px; font-size: .75rem; }
+.entrada-doc input[type="file"]::file-selector-button { margin: -7px 12px -7px -7px; padding: 12px 14px; border: 0; border-right: 1px solid #e6dbe0; background: #f5eef1; color: #713749; font-size: .75rem; cursor: pointer; }
+.entrada-doc .entrada-file-feedback { display: block; color: #3d704b; font-size: .7rem; padding-top: 6px; overflow-wrap: anywhere; }
+.entrada-doc .entrada-empty { display: flex; flex-direction: column; align-items: center; gap: 9px; border: 1px dashed #dfcdd5; border-radius: 12px; background: #fcf9fb; padding: 34px 15px !important; }
+.entrada-doc .entrada-empty i { color: #b992a3; font-size: 1.8rem; margin-bottom: 5px; }
+.entrada-doc .entrada-empty strong { font-size: .88rem; color: #6d4f5d; }
+.entrada-doc .entrada-empty span { font-size: .78rem; }
+.entrada-doc .entrada-actions { background: #fff; border: 1px solid #e6dfe3; border-radius: 12px; padding: 17px 22px; box-shadow: 0 4px 16px #30242a05; }
+.entrada-doc .entrada-save-hint { display: flex; align-items: center; gap: 9px; color: var(--ed-muted); font-size: .78rem; }
+.entrada-doc .entrada-save-hint i { font-size: 1.1rem; color: #9c818e; }
+@media (max-width: 767px) {
+    .entrada-doc .entrada-hero { padding: 22px 17px; }
+    .entrada-doc .entrada-sections { grid-template-columns: 1fr; gap: 8px; margin-bottom: 24px; }
+    .entrada-doc .entrada-sections a { padding: 12px 14px; }
+    .entrada-doc .entrada-doc-toolbar { flex-direction: column; gap: 8px; }
+    .entrada-doc fieldset.entrada-card.scheduler-border { padding: 10px 16px 20px !important; }
+    .entrada-doc .entrada-actions { flex-direction: column; align-items: stretch !important; }
+    .entrada-doc .entrada-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .entrada-doc *, .entrada-doc *::before, .entrada-doc *::after { transition: none !important; }
+}

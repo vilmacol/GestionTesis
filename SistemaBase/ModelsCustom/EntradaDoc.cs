@@ -4,6 +4,8 @@ namespace SistemaBase.ModelsCustom
 {
     public class EntradaDoc
     {
+        public int? IdSolicitudTesis { get; set; }
+        public bool EsEdicion { get; set; }
         public string NombreAlumno { get; set; } = string.Empty;
         public string NroDocumento { get; set; } = string.Empty;
         public int IdCarrera { get; set; }
@@ -25,5 +27,8 @@ namespace SistemaBase.ModelsCustom
         public string Nombre { get; set; } = string.Empty;
         public string? Observacion { get; set; }
         public bool Obligatorio { get; set; }
+        public int? IdSolicitudDocumento { get; set; }
+        public string? NombreArchivoActual { get; set; }
+        public DateTime? FechaCargaActual { get; set; }
     }
 }

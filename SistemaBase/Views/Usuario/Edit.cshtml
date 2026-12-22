@@ -15,8 +15,9 @@
         <input type="hidden" asp-for="IdUsuario" />
         <input type="hidden" asp-for="FecCreacion" />
         <div class="mb-3">
-            <label asp-for="IdUsuario" class="form-label fw-semibold">Usuario</label>
-            <input asp-for="IdUsuario" class="form-control" disabled />
+            <label asp-for="CodigoUsuario" class="form-label fw-semibold">Usuario</label>
+            <input asp-for="CodigoUsuario" class="form-control" maxlength="15" required />
+            <span asp-validation-for="CodigoUsuario" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="PasswordHash" class="form-label fw-semibold">Nueva contrasena</label>
@@ -32,11 +33,11 @@
             <span asp-validation-for="IdPersona" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="CodGrupo" class="form-label fw-semibold">Grupo</label>
-            <select asp-for="CodGrupo" class="form-select" asp-items="ViewBag.CodGrupo">
+            <label asp-for="IdGrupo" class="form-label fw-semibold">Grupo</label>
+            <select asp-for="IdGrupo" class="form-select" asp-items="ViewBag.IdGrupo">
                 <option value="">Seleccione...</option>
             </select>
-            <span asp-validation-for="CodGrupo" class="text-danger"></span>
+            <span asp-validation-for="IdGrupo" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Activo" class="form-label fw-semibold">Activo</label>

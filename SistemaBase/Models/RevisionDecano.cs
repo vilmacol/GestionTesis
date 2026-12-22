@@ -7,7 +7,7 @@ namespace SistemaBase.Models
     {
         public int IdRevisionDecano { get; set; }
         public int IdSolicitudTesis { get; set; }
-        public string IdUsuarioDecano { get; set; } = null!;
+        public int IdUsuarioDecano { get; set; }
         public string EstadoRevision { get; set; } = null!;
         public string? Comentario { get; set; }
         public DateTime FechaRevision { get; set; }

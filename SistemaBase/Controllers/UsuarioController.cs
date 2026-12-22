@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SistemaBase.Filters;
+using SistemaBase.Helpers;
 using SistemaBase.Models;
 
 namespace SistemaBase.Controllers
@@ -22,9 +23,9 @@ namespace SistemaBase.Controllers
         {
             var usuarios = _context.Usuarios
                 .AsNoTracking()
-                .Include(u => u.CodGrupoNavigation)
+                .Include(u => u.IdGrupoNavigation)
                 .Include(u => u.IdPersonaNavigation)
-                .OrderBy(u => u.IdUsuario);
+                .OrderBy(u => u.CodigoUsuario);
 
             return View(await usuarios.ToListAsync());
         }
@@ -41,6 +42,11 @@ namespace SistemaBase.Controllers
         {
             LimpiarValidaciones();
 
+            if (string.IsNullOrWhiteSpace(usuario.CodigoUsuario))
+            {
+                ModelState.AddModelError(nameof(Usuario.CodigoUsuario), "Ingrese el usuario.");
+            }
+
             if (string.IsNullOrWhiteSpace(usuario.PasswordHash))
             {
                 ModelState.AddModelError(nameof(Usuario.PasswordHash), "Ingrese una contrasena.");
@@ -48,11 +54,11 @@ namespace SistemaBase.Controllers
 
             if (!ModelState.IsValid)
             {
-                await CargarCombos(usuario.CodGrupo, usuario.IdPersona);
+                await CargarCombos(usuario.IdGrupo, usuario.IdPersona);
                 return View(usuario);
             }
 
-            usuario.PasswordHash = HashPassword(usuario.PasswordHash);
+            usuario.PasswordHash = PasswordHashHelper.CreateHash(usuario.PasswordHash);
             usuario.FecCreacion = usuario.FecCreacion == default ? DateTime.Now : usuario.FecCreacion;
             usuario.Activo = string.IsNullOrWhiteSpace(usuario.Activo) ? "S" : usuario.Activo;
 
@@ -61,19 +67,19 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(string id)
+        public async Task<IActionResult> Edit(int id)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
             if (usuario == null) return NotFound();
 
             usuario.PasswordHash = string.Empty;
-            await CargarCombos(usuario.CodGrupo, usuario.IdPersona);
+            await CargarCombos(usuario.IdGrupo, usuario.IdPersona);
             return View(usuario);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, Usuario usuario)
+        public async Task<IActionResult> Edit(int id, Usuario usuario)
         {
             LimpiarValidaciones();
             if (id != usuario.IdUsuario) return NotFound();
@@ -89,13 +95,13 @@ namespace SistemaBase.Controllers
             if (!ModelState.IsValid)
             {
                 usuario.PasswordHash = string.Empty;
-                await CargarCombos(usuario.CodGrupo, usuario.IdPersona);
+                await CargarCombos(usuario.IdGrupo, usuario.IdPersona);
                 return View(usuario);
             }
 
             usuario.PasswordHash = string.IsNullOrWhiteSpace(usuario.PasswordHash)
                 ? existente.PasswordHash
-                : HashPassword(usuario.PasswordHash);
+                : PasswordHashHelper.CreateHash(usuario.PasswordHash);
             usuario.FecCreacion = existente.FecCreacion;
             usuario.Activo = string.IsNullOrWhiteSpace(usuario.Activo) ? "S" : usuario.Activo;
 
@@ -104,7 +110,7 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(int id)
         {
             var usuario = await _context.Usuarios
                 .AsNoTracking()
@@ -116,7 +122,7 @@ namespace SistemaBase.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
             if (usuario != null)
@@ -135,13 +141,13 @@ namespace SistemaBase.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task CargarCombos(string? codGrupo = null, string? idPersona = null)
+        private async Task CargarCombos(int? idGrupo = null, int? idPersona = null)
         {
-            ViewData["CodGrupo"] = new SelectList(
-                await _context.GruposUsuarios.AsNoTracking().OrderBy(g => g.IdGrupo).ToListAsync(),
+            ViewData["IdGrupo"] = new SelectList(
+                await _context.GruposUsuarios.AsNoTracking().OrderBy(g => g.CodigoGrupo).ToListAsync(),
                 "IdGrupo",
                 "Descripcion",
-                codGrupo);
+                idGrupo);
 
             ViewData["IdPersona"] = new SelectList(
                 await _context.Personas.AsNoTracking().OrderBy(p => p.Nombre).ToListAsync(),
@@ -152,19 +158,12 @@ namespace SistemaBase.Controllers
 
         private void LimpiarValidaciones()
         {
-            ModelState.Remove(nameof(Usuario.CodGrupoNavigation));
+            ModelState.Remove(nameof(Usuario.IdGrupoNavigation));
             ModelState.Remove(nameof(Usuario.IdPersonaNavigation));
             ModelState.Remove(nameof(Usuario.HistorialSolicituds));
             ModelState.Remove(nameof(Usuario.RevisionDecanos));
             ModelState.Remove(nameof(Usuario.SolicitudDocumentos));
         }
 
-        private static string HashPassword(string password)
-        {
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
-            var bytes = System.Text.Encoding.UTF8.GetBytes(password);
-            var hash = sha256.ComputeHash(bytes);
-            return Convert.ToBase64String(hash);
-        }
     }
 }

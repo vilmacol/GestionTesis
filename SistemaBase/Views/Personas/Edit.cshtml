@@ -17,8 +17,9 @@
         <input type="hidden" asp-for="FecActualizacion" />
         <div class="row">
             <div class="col-md-4 mb-3">
-                <label asp-for="IdPersona" class="form-label fw-semibold">Documento/CI</label>
-                <input asp-for="IdPersona" class="form-control" disabled />
+                <label asp-for="Documento" class="form-label fw-semibold">Documento/CI</label>
+                <input asp-for="Documento" class="form-control" maxlength="30" required />
+                <span asp-validation-for="Documento" class="text-danger"></span>
             </div>
             <div class="col-md-8 mb-3">
                 <label asp-for="Nombre" class="form-label fw-semibold">Nombre</label>

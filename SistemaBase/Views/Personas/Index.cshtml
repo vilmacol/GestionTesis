@@ -33,7 +33,7 @@
             @foreach (var item in Model)
             {
                 <tr>
-                    <td class="text-center">@item.IdPersona</td>
+                    <td class="text-center">@item.Documento</td>
                     <td>@item.Nombre</td>
                     <td>@item.Sexo</td>
                     <td>@item.Email</td>
@@ -55,12 +55,3 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        async function openAbmModal(url) {
-            const response = await fetch(url);
-            document.getElementById('abmModalContent').innerHTML = await response.text();
-            new bootstrap.Modal(document.getElementById('abmModal')).show();
-        }
-    </script>
-}

@@ -6,7 +6,7 @@
 
 <div class="modal-header">
     <div>
-        <h5 class="modal-title">Permisos del grupo @Model.IdGrupo</h5>
+        <h5 class="modal-title">Permisos del grupo @Model.CodigoGrupo</h5>
         <div class="text-700 fs--1">@Model.DescripcionGrupo</div>
     </div>
     <button class="btn p-1" type="button" data-bs-dismiss="modal" aria-label="Close"><i class="fa fa-times"></i></button>
@@ -41,7 +41,7 @@
                         {
                             <tr>
                                 <td class="text-center">
-                                    <input class="form-check-input" type="checkbox" name="FormasSeleccionadas" value="@forma.Key" checked="@forma.Seleccionada" />
+                                    <input class="form-check-input" type="checkbox" name="FormasSeleccionadas" value="@forma.IdForma" checked="@forma.Seleccionada" />
                                 </td>
                                 <td>@forma.Modulo</td>
                                 <td>@forma.NomForma</td>
@@ -80,6 +80,44 @@
                                 </td>
                                 <td>@estado.Nombre</td>
                                 <td>@estado.Descripcion</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="mt-4 mb-3">Transiciones permitidas en revision de solicitudes</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th class="text-center col-1">Accionar</th>
+                        <th>Carrera</th>
+                        <th>Estado origen</th>
+                        <th>Accion</th>
+                        <th>Estado destino</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Transiciones.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-700 py-4">No hay transiciones activas cargadas.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var transicion in Model.Transiciones)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <input class="form-check-input" type="checkbox" name="TransicionesSeleccionadas" value="@transicion.IdCarreraFlujoTransicion" checked="@transicion.Seleccionada" />
+                                </td>
+                                <td>@transicion.Carrera</td>
+                                <td>@transicion.EstadoOrigen</td>
+                                <td>@transicion.Accion</td>
+                                <td>@transicion.EstadoDestino</td>
                             </tr>
                         }
                     }
